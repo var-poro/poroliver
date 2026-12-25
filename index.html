@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Achats">
+<meta name="theme-color" content="#F4F6F3">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Achats du jour</title>
+<style>
+html,body{height:100%;margin:0;background:#F4F6F3;overscroll-behavior:none}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#14201A;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;max-width:480px;margin:0 auto;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+#app>div>:last-child{border-bottom:env(safe-area-inset-bottom,0px) solid #FFFFFF}
+button{font-family:inherit;color:inherit}
+button:active{opacity:.55}
+button:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+input{-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">
+<div style="width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F6F3; font-variant-numeric: tabular-nums">
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 20px 6px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Achats du jour</h1>
+<span style="font-size: 14px; color: #4A544E">mardi 5 janvier</span>
+</div>
+<div style="font-size: 15px; font-weight: 600">{{ summary }}</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{ hasDecide }}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 8px 8px 0">{{ decideLabel }}</div>
+<sc-for list="{{ decide }}" as="p" hint-placeholder-count="2">
+<button onClick="{{ p.open }}" style="display: flex; flex-direction: column; gap: 7px; width: 100%; box-sizing: border-box; padding: 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; text-align: left; cursor: pointer; flex-shrink: 0">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+<span style="font-size: 17px; font-weight: 600">{{ p.name }}</span>
+<span style="font-size: 22px; font-weight: 700; white-space: nowrap">{{ p.price }}<span style="font-size: 14px; font-weight: 500; color: #4A544E"> €/kg</span></span>
+</span>
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+<span style="font-size: 14px; color: #4A544E">{{ p.sub }}</span>
+<span style="font-size: 15px; font-weight: 600; white-space: nowrap">{{ p.cta }} ›</span>
+</span>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; background: {{ p.diffBg }}; color: {{ p.diffFg }}; border-radius: 8px; padding: 4px 9px">{{ p.diffTxt }}</span>
+<svg viewBox="0 0 72 28" aria-hidden="true" style="width: 72px; height: 28px; flex-shrink: 0"><path d="{{ p.spark }}" fill="none" stroke="#14201A" stroke-width="1.5" stroke-linejoin="round"></path><circle cx="67" cy="{{ p.sparkY }}" r="3.5" fill="{{ p.diffFg }}"></circle></svg>
+</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{ hasUsual }}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 10px 8px 0">{{ usualLabel }}</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ usual }}" as="p" hint-placeholder-count="4">
+<button onClick="{{ p.open }}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 6px 14px; background: none; border: 0; border-bottom: 1px solid #DDE2DC; text-align: left; cursor: pointer">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 16px; font-weight: 600">{{ p.name }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ p.sub }}</span>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+<span style="font-size: 18px; font-weight: 700; white-space: nowrap">{{ p.price }}<span style="font-size: 14px; font-weight: 500; color: #4A544E"> €/kg</span></span>
+<span style="font-size: 13px; font-weight: 600; white-space: nowrap; background: {{ p.diffBg }}; color: {{ p.diffFg }}; border-radius: 6px; padding: 1px 7px">{{ p.diffTxt }}</span>
+</span>
+</button>
+</sc-for>
+<div style="padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{ bulk }}" style="width: 100%; min-height: 56px; border-radius: 14px; border: 0; background: #14201A; color: #FFFFFF; font-size: 17px; font-weight: 600; cursor: pointer">{{ bulkLabel }}</button>
+<div style="font-size: 13px; color: #4A544E; text-align: center">{{ bulkNote }}</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showUndo }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; flex-shrink: 0">
+<span style="font-size: 15px; font-weight: 600">{{ undoTxt }}</span>
+<button onClick="{{ undo }}" style="min-height: 48px; padding: 0 18px; border-radius: 12px; border: 0; background: #E4E8E3; font-size: 15px; font-weight: 600; cursor: pointer">Annuler</button>
+</div>
+</sc-if>
+<sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 10px 8px 0">{{ doneLabel }}</div>
+<sc-for list="{{ doneList }}" as="p" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; background: #EAEDE9; border-radius: 12px; flex-shrink: 0">
+<span style="font-size: 15px; font-weight: 600">{{ p.name }}</span>
+<span style="font-size: 14px; color: #3F4943">{{ p.statusTxt }}</span>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isHisto }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 20px 6px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Historique</h1>
+<span style="font-size: 14px; color: #4A544E">30 derniers jours</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #E4E8E3; border-radius: 12px; padding: 3px">
+<sc-for list="{{ hmodes }}" as="m" hint-placeholder-count="2">
+<button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{ m.bg }}; font-size: 15px; font-weight: 600; cursor: pointer">{{ m.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{ hProd }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ hProducts }}" as="p" hint-placeholder-count="6">
+<button onClick="{{ p.open }}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; text-align: left; cursor: pointer; flex-shrink: 0">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px">
+<span style="font-size: 16px; font-weight: 600">{{ p.name }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ p.sub }}</span>
+<span style="font-size: 13px; font-weight: 600; background: {{ p.trendBg }}; color: {{ p.trendFg }}; border-radius: 6px; padding: 2px 8px">{{ p.trendTxt }}</span>
+</span>
+<svg viewBox="0 0 96 36" aria-hidden="true" style="width: 96px; height: 36px; flex-shrink: 0"><path d="{{ p.spark }}" fill="none" stroke="#14201A" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<span aria-hidden="true" style="font-size: 22px; line-height: 1">›</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{ hSupp }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ suppliers }}" as="v" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; flex-shrink: 0">
+<span style="align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+<span style="font-size: 17px; font-weight: 600">{{ v.who }}</span>
+<span style="font-size: 15px; font-weight: 600">{{ v.nTxt }}</span>
+</span>
+<span style="font-size: 14px; font-weight: 600; background: {{ v.bg }}; color: {{ v.fg }}; border-radius: 8px; padding: 3px 9px">{{ v.avgTxt }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ v.incTxt }}</span>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 20px 6px; display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">Recherche</h1>
+<label for="q" style="font-size: 14px; color: #4A544E; margin-bottom: -6px">Un produit ou un fournisseur</label>
+<input id="q" type="search" value="{{ q }}" onChange="{{ onQ }}" placeholder="Tomate, Lebrun…" style="width: 100%; height: 52px; box-sizing: border-box; border: 2px solid #14201A; border-radius: 14px; padding: 0 14px; font-size: 17px; font-family: inherit; background: #FFFFFF; color: #14201A">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ suggestions }}" as="g" hint-placeholder-count="4">
+<button onClick="{{ g.pick }}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #E4E8E3; font-size: 15px; font-weight: 600; cursor: pointer">{{ g.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{ sNone }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 8px; font-size: 15px; color: #4A544E">{{ sNoneTxt }}</div>
+</sc-if>
+<sc-if value="{{ sHasProd }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 6px 8px 0">PRODUITS</div>
+<sc-for list="{{ sProd }}" as="p" hint-placeholder-count="1">
+<button onClick="{{ p.open }}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; text-align: left; cursor: pointer; flex-shrink: 0">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px">
+<span style="font-size: 16px; font-weight: 600">{{ p.name }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ p.sub }}</span>
+</span>
+<svg viewBox="0 0 96 36" aria-hidden="true" style="width: 96px; height: 36px; flex-shrink: 0"><path d="{{ p.spark }}" fill="none" stroke="#14201A" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<span aria-hidden="true" style="font-size: 22px; line-height: 1">›</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{ sHasSupp }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 6px 8px 0">FOURNISSEURS</div>
+<sc-for list="{{ sSupp }}" as="v" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; flex-shrink: 0">
+<span style="align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+<span style="font-size: 17px; font-weight: 600">{{ v.who }}</span>
+<span style="font-size: 15px; font-weight: 600">{{ v.nTxt }}</span>
+</span>
+<span style="font-size: 14px; font-weight: 600; background: {{ v.bg }}; color: {{ v.fg }}; border-radius: 8px; padding: 3px 9px">{{ v.avgTxt }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ v.incTxt }}</span>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ sHasBuys }}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 6px 8px 0">{{ buysLabel }}</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; overflow: hidden; flex-shrink: 0">
+<sc-for list="{{ sBuys }}" as="x" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; box-sizing: border-box; padding: 8px 14px; border-bottom: 1px solid #DDE2DC">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 15px; font-weight: 600">{{ x.title }}</span>
+<span style="font-size: 14px; color: #4A544E">{{ x.sub }}</span>
+</span>
+<span style="font-size: 17px; font-weight: 700; white-space: nowrap">{{ x.price }}<span style="font-size: 13px; font-weight: 500; color: #4A544E"> €/kg</span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 12px 6px; display: flex; flex-direction: column; gap: 4px">
+<button onClick="{{ d.back }}" style="align-self: flex-start; min-height: 48px; padding: 0 8px; border: 0; background: none; font-size: 16px; font-weight: 600; cursor: pointer">‹ Retour</button>
+<div style="padding: 0 8px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">{{ d.name }}</h2>
+<div style="font-size: 14px; color: #4A544E">{{ d.sub }}</div>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #DDE2DC; border-radius: 14px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 15px; font-weight: 700">Ce que tu as payé</span>
+<span style="display: flex; background: #E4E8E3; border-radius: 10px; padding: 2px">
+<sc-for list="{{ d.ranges }}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="min-height: 44px; min-width: 56px; padding: 0 8px; border: 0; border-radius: 8px; background: {{ r.bg }}; font-size: 14px; font-weight: 600; cursor: pointer">{{ r.label }}</button>
+</sc-for>
+</span>
+</div>
+<svg viewBox="0 0 334 66" role="img" aria-label="{{ d.chartAlt }}" style="width: 100%; height: auto; display: block">
+<line x1="44" x2="330" y1="{{ d.habY }}" y2="{{ d.habY }}" stroke="#4A544E" stroke-width="1.5" stroke-dasharray="4 4"></line>
+<path d="{{ d.chartPath }}" fill="none" stroke="#14201A" stroke-width="2" stroke-linejoin="round"></path>
+<line x1="{{ d.lastX }}" y1="{{ d.lastY }}" x2="322" y2="{{ d.todayY }}" stroke="{{ d.todayFg }}" stroke-width="2" stroke-dasharray="3 3"></line>
+<circle cx="322" cy="{{ d.todayY }}" r="5.5" fill="{{ d.todayFg }}"></circle>
+<text x="0" y="13" font-size="12" fill="#4A544E">{{ d.yMax }}</text>
+<text x="0" y="62" font-size="12" fill="#4A544E">{{ d.yMin }}</text>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #4A544E"><span>{{ d.xStart }}</span><span>aujourd'hui</span></div>
+<div style="font-size: 13px; font-weight: 600; white-space: pre">{{ d.chartLegend }}</div>
+</div>
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #4A544E; padding: 6px 8px 0">{{ d.offersLabel }}</div>
+<sc-for list="{{ d.offers }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.selected }}" style="display: flex; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 14px; background: #FFFFFF; border: 2px solid {{ o.border }}; border-radius: 14px; text-align: left; cursor: pointer; flex-shrink: 0">
+<span aria-hidden="true" style="width: 22px; height: 22px; margin-top: 3px; border-radius: 50%; border: 2px solid #14201A; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: {{ o.dot }}"></span>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px">
+<span style="align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+<span style="font-size: 17px; font-weight: 600">{{ o.who }}</span>
+<span style="font-size: 22px; font-weight: 700; white-space: nowrap">{{ o.price }}<span style="font-size: 14px; font-weight: 500; color: #4A544E"> €/kg</span></span>
+</span>
+<span style="font-size: 14px; font-weight: 600; background: {{ o.diffBg }}; color: {{ o.diffFg }}; border-radius: 8px; padding: 3px 9px">{{ o.diffTxt }}</span>
+<sc-if value="{{ o.noCond }}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 14px; color: #4A544E">{{ o.okTxt }}</span>
+</sc-if>
+<sc-if value="{{ o.hasCond }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; font-weight: 600; background: #FFFFFF; border: 1.5px solid #14201A; border-radius: 8px; padding: 3px 9px">{{ o.cond }}</span>
+</sc-if>
+</span>
+</button>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; background: #EAEDE9; border-radius: 12px; flex-shrink: 0">
+<span style="font-size: 13px; font-weight: 700; color: #3F4943">{{ d.rawLabel }}</span>
+<span style="font-size: 14px; line-height: 1.4">« {{ d.raw }} »</span>
+</div>
+</div>
+<sc-if value="{{ d.barOpen }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border-top: 1px solid #DDE2DC; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; color: #4A544E; text-align: center">{{ d.barNote }}</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{ d.refuse }}" style="min-height: 52px; border-radius: 14px; border: 0; background: #E4E8E3; font-size: 16px; font-weight: 600; cursor: pointer">Refuser</button>
+<button onClick="{{ d.openSheet }}" style="min-height: 52px; border-radius: 14px; border: 0; background: #E4E8E3; font-size: 16px; font-weight: 600; cursor: pointer">Proposer un prix</button>
+</div>
+<button onClick="{{ d.buy }}" style="width: 100%; min-height: 56px; border-radius: 14px; border: 0; background: #14201A; color: #FFFFFF; font-size: 17px; font-weight: 600; cursor: pointer">{{ d.buyLabel }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ d.sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border-top: 1px solid #DDE2DC; box-shadow: 0 -8px 24px rgba(20, 32, 26, 0.12); padding: 6px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<span style="font-size: 17px; font-weight: 700">{{ d.sheetTitle }}</span>
+<button onClick="{{ d.closeSheet }}" style="min-height: 48px; padding: 0 4px; border: 0; background: none; font-size: 16px; font-weight: 600; cursor: pointer">Fermer</button>
+</div>
+<div style="font-size: 14px; color: #3F4943; margin-top: -8px">{{ d.lastTxt }}</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<button onClick="{{ d.minus }}" aria-label="Baisser de 5 centimes" style="width: 64px; height: 56px; border-radius: 14px; border: 0; background: #E4E8E3; font-size: 28px; line-height: 1; cursor: pointer">−</button>
+<span style="text-align: center; font-size: 30px; font-weight: 700">{{ d.counter }}<span style="font-size: 16px; font-weight: 500; color: #4A544E"> €/kg</span></span>
+<button onClick="{{ d.plus }}" aria-label="Monter de 5 centimes" style="width: 64px; height: 56px; border-radius: 14px; border: 0; background: #E4E8E3; font-size: 28px; line-height: 1; cursor: pointer">+</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: #EAEDE9; border-radius: 12px">
+<span style="font-size: 13px; font-weight: 700; color: #3F4943">{{ d.msgLabel }}</span>
+<span style="font-size: 14px; line-height: 1.4">{{ d.msg }}</span>
+</div>
+<button onClick="{{ d.send }}" style="width: 100%; min-height: 56px; border-radius: 14px; border: 0; background: #14201A; color: #FFFFFF; font-size: 17px; font-weight: 600; cursor: pointer">{{ d.sendLabel }}</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Onglets" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #DDE2DC">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; border: 0; border-top: 3px solid {{ t.bar }}; background: none; color: {{ t.fg }}; font-size: 13px; font-weight: {{ t.w }}; cursor: pointer">
+<svg viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>
+<span>{{ t.label }}</span>
+</button>
+</sc-for>
+</nav>
+</sc-if>
+
+</div>
+</template>
+<script>
+class DCLogic {
+  constructor() { this.props = {}; }
+  setState(p) { this.state = Object.assign({}, this.state, p); render(); }
+  forceUpdate() { render(); }
+}
+const DATA = [
+  { id: 't', name: 'Tomate grappe', origin: 'France · cat. I', need: '600 kg', hab: 1.5, offers: [
+    { who: 'Lebrun', price: 1.65, raw: "tomate grappe fr 1,65 j'ai ce qu'il te faut" },
+    { who: 'Costa Frères', price: 1.7, cond: 'Incomplet : 300 kg sur 600', raw: "j'en ai que la moitié, 1,70" },
+    { who: 'Sud Primeur', price: 1.6, cond: 'Condition : avec 20 colis de poivrons', raw: '1,60 si tu prends aussi 20 colis de poivrons' } ] },
+  { id: 'cl', name: 'Clémentine', origin: 'Corse · calibre 3', need: '400 kg', hab: 1.9, offers: [
+    { who: 'Vergers Martin', price: 2.1, raw: 'clem corse 2,10, ça monte partout' },
+    { who: 'Sud Primeur', price: 2.2, cond: 'Incomplet : 250 kg sur 400', raw: "2,20 et j'en ai 250 max" } ] },
+  { id: 'c', name: 'Courgette', origin: 'Espagne · cat. I', need: '300 kg', hab: 1.25, offers: [
+    { who: 'Costa Frères', price: 1.2, raw: 'courgette 1,20 ok pour 300' },
+    { who: 'Lebrun', price: 1.3, raw: "1,30 la courgette aujourd'hui" } ] },
+  { id: 'p', name: 'Pomme Gala', origin: 'France · calibre 75/80', need: '800 kg', hab: 1.05, offers: [
+    { who: 'Vergers Martin', price: 1.05, raw: "gala 1,05 comme d'hab" },
+    { who: 'Lebrun', price: 1.1, raw: '1,10 la gala' } ] },
+  { id: 'a', name: 'Avocat Hass', origin: 'Espagne · calibre 18', need: '250 kg', hab: 3.55, offers: [
+    { who: 'Costa Frères', price: 3.4, raw: 'hass 3,40 arrivage ce matin' },
+    { who: 'Sud Primeur', price: 3.6, raw: 'avocat 3,60' } ] },
+  { id: 'ca', name: 'Carotte', origin: 'France · cat. I', need: '500 kg', hab: 0.6, offers: [
+    { who: 'Lebrun', price: 0.6, raw: 'carotte 0,60 pareil' },
+    { who: 'Vergers Martin', price: 0.65, raw: '0,65 la carotte lavée' } ] }
+];
+const LAST = { 't:Lebrun': 1.52, 't:Costa Frères': 1.55, 't:Sud Primeur': 1.58, 'cl:Vergers Martin': 1.85, 'cl:Sud Primeur': 1.95 };
+const hist = (p) => {
+  const seed = p.id.charCodeAt(0) + p.id.length * 7;
+  const raw = [];
+  for (let i = 0; i < 90; i++) raw.push(p.hab * (1 + Math.sin((i + seed) / 8) * 0.06 + Math.sin((i * 1.7 + seed) / 3) * 0.02));
+  const m = raw.slice(-7).reduce((a, b) => a + b, 0) / 7;
+  return raw.map((v) => Math.round(((v * p.hab) / m) * 100) / 100);
+};
+const plot = (ser, extra, x0, x1, y0, y1) => {
+  const all = ser.concat(extra);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 0.04) { hi += 0.02; lo -= 0.02; }
+  const Y = (v) => +(y1 - ((v - lo) / (hi - lo)) * (y1 - y0)).toFixed(1);
+  const X = (i) => +(x0 + (i / (ser.length - 1)) * (x1 - x0)).toFixed(1);
+  return { path: ser.map((v, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(v)).join(' '), Y, lastX: X(ser.length - 1), lastY: Y(ser[ser.length - 1]), lo, hi };
+};
+const SUPP = [
+  { who: 'Lebrun', n: 14, d: 0.02, inc: 0 },
+  { who: 'Vergers Martin', n: 11, d: 0, inc: 0 },
+  { who: 'Costa Frères', n: 9, d: -0.03, inc: 2 },
+  { who: 'Sud Primeur', n: 4, d: 0.04, inc: 1 }
+];
+const BUYS = [
+  { date: 'lun. 4 janv.', name: 'Tomate grappe', who: 'Lebrun', qty: '600 kg', price: 1.52 },
+  { date: 'lun. 4 janv.', name: 'Clémentine', who: 'Vergers Martin', qty: '400 kg', price: 1.85 },
+  { date: 'sam. 2 janv.', name: 'Courgette', who: 'Costa Frères', qty: '300 kg', price: 1.22 },
+  { date: 'sam. 2 janv.', name: 'Avocat Hass', who: 'Costa Frères', qty: '250 kg', price: 3.5 },
+  { date: 'jeu. 31 déc.', name: 'Pomme Gala', who: 'Vergers Martin', qty: '800 kg', price: 1.05 },
+  { date: 'jeu. 31 déc.', name: 'Carotte', who: 'Lebrun', qty: '500 kg', price: 0.6 }
+];
+const ICONS = {
+  achats: 'M4 6h16M4 12h16M4 18h10',
+  histo: 'M4 4v16h16M7 15l4-5 3 3 5-7',
+  search: 'M11 5a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM16 16l4 4'
+};
+const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+class Component extends DCLogic {
+  state = { tab: 'achats', hmode: 'prod', q: '', range: 30, pid: null, sheet: false, sel: {}, counter: {}, status: {}, undo: null };
+  renderVals() {
+    const s = this.state;
+    const f = (n) => n.toFixed(2).replace('.', ',');
+    const r5 = (n) => Math.round(n * 20) / 20;
+    const cents = (a, b) => Math.round((a - b) * 100) / 100;
+    const diff = (price, hab, long) => {
+      const d = cents(price, hab);
+      if (d > 0) return { t: '▲ ' + f(d) + ' € de plus' + (long ? " que d'habitude" : ''), c: '#9B1C1C', b: '#FDE7E7' };
+      if (d < 0) return { t: '▼ ' + f(-d) + ' € de moins', c: '#1B5E3A', b: '#E3F3EA' };
+      return { t: "= comme d'habitude", c: '#3F4943', b: '#EAEDE9' };
+    };
+    const firm = (p) => {
+      const free = p.offers.filter((o) => !o.cond);
+      const pool = free.length ? free : p.offers;
+      return pool.reduce((a, b) => (b.price < a.price ? b : a));
+    };
+    const decide = [], usual = [], doneList = [], calm = [];
+    DATA.forEach((p) => {
+      const best = firm(p);
+      const st = s.status[p.id];
+      const open = () => this.setState({ pid: p.id, sheet: false, undo: null });
+      if (st) { doneList.push({ name: p.name + ' · ' + p.need, statusTxt: st }); return; }
+      const up = cents(best.price, p.hab) >= 0.1;
+      const g = diff(best.price, p.hab, up);
+      const sp = plot(hist(p).slice(-30), [best.price], 2, 58, 4, 24);
+      const row = { spark: sp.path, sparkY: sp.Y(best.price), name: p.name, price: f(best.price), sub: p.need + (up ? ' · chez ' : ' · ') + best.who, diffTxt: g.t, diffFg: g.c, diffBg: g.b, cta: p.offers.length + ' offres', open };
+      if (up) decide.push(row);
+      else { usual.push(row); calm.push({ id: p.id, t: '✓ Acheté · ' + best.who + ' à ' + f(best.price) + ' €/kg' }); }
+    });
+    const n = calm.length;
+    const bulk = () => {
+      const next = { ...s.status };
+      calm.forEach((c) => { next[c.id] = c.t; });
+      this.setState({ status: next, undo: { prev: s.status, n } });
+    };
+    const sum = [];
+    if (decide.length) sum.push(decide.length + ' prix en hausse');
+    if (n) sum.push(n + " comme d'habitude");
+
+    const p = DATA.find((x) => x.id === s.pid) || DATA[0];
+    const sorted = p.offers.slice().sort((a, b) => a.price - b.price);
+    const selWho = s.sel[p.id] ?? firm(p).who;
+    const o = sorted.find((x) => x.who === selWho) || sorted[0];
+    const key = p.id + ':' + o.who;
+    const counter = s.counter[key] ?? r5(Math.min(p.hab, o.price - 0.05));
+    const setC = (v) => this.setState({ counter: { ...s.counter, [key]: Math.max(0.05, r5(v)) } });
+    const finish = (t) => this.setState({ status: { ...s.status, [p.id]: t }, pid: null, sheet: false });
+    const ser = hist(p).slice(-s.range);
+    const g = plot(ser, [p.hab, o.price], 46, 304, 7, 58);
+    const today = diff(o.price, p.hab, false);
+    const last = LAST[key] ?? p.hab;
+    const d = {
+      ranges: [[7, '7 j'], [30, '30 j'], [90, '3 mois']].map((r) => ({ label: r[1], on: s.range === r[0], bg: s.range === r[0] ? '#FFFFFF' : 'transparent', pick: () => this.setState({ range: r[0] }) })),
+      chartPath: g.path, habY: g.Y(p.hab), todayY: g.Y(o.price), lastX: g.lastX, lastY: g.lastY, todayFg: today.c,
+      yMax: f(g.hi) + ' €', yMin: f(g.lo) + ' €',
+      xStart: s.range === 7 ? 'il y a 7 jours' : s.range === 30 ? 'il y a 30 jours' : 'il y a 3 mois',
+      chartAlt: 'Prix payés pour ' + p.name + ', ' + (s.range === 90 ? '3 mois' : s.range + ' jours'),
+      chartLegend: "┄ d'habitude " + f(p.hab) + ' €   ● ' + o.who + ' ' + f(o.price) + ' €',
+      lastTxt: 'Dernier achat chez ' + o.who + ' : ' + f(last) + ' €/kg',
+      name: p.name,
+      sub: 'Il te faut ' + p.need + ' · ' + p.origin,
+      hab: f(p.hab),
+      offersLabel: sorted.length + ' OFFRES REÇUES, DE LA MOINS CHÈRE',
+      offers: sorted.map((x) => {
+        const g = diff(x.price, p.hab, false);
+        const on = x.who === o.who;
+        return {
+          who: x.who, price: f(x.price), diffTxt: g.t, diffFg: g.c, diffBg: g.b,
+          hasCond: !!x.cond, cond: x.cond || '', noCond: !x.cond, okTxt: 'Complet : ' + p.need + ', sans condition',
+          selected: on, border: on ? '#14201A' : '#DDE2DC', dot: on ? '#14201A' : 'transparent',
+          pick: () => this.setState({ sel: { ...s.sel, [p.id]: x.who } })
+        };
+      }),
+      rawLabel: 'Lu dans le message WhatsApp de ' + o.who,
+      raw: o.raw,
+      barOpen: !s.sheet,
+      sheetOpen: s.sheet,
+      buyLabel: 'Acheter à ' + f(o.price) + ' €/kg · ' + o.who,
+      barNote: 'Ta réponse part toute seule à ' + o.who + ' sur WhatsApp',
+      buy: () => finish('✓ Acheté · ' + o.who + ' à ' + f(o.price) + ' €/kg'),
+      refuse: () => finish('✕ Refusé · à relancer'),
+      openSheet: () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false }),
+      back: () => this.setState({ pid: null, sheet: false }),
+      sheetTitle: 'Ton prix pour ' + o.who,
+      counter: f(counter),
+      minus: () => setC(counter - 0.05),
+      plus: () => setC(counter + 0.05),
+      msgLabel: 'Ce qui partira à ' + o.who + ' sur WhatsApp',
+      msg: '« Salut, pour les ' + p.need + ' de ' + p.name.toLowerCase() + ', je peux te les prendre à ' + f(counter) + ' € le kilo. Ça te va ? »',
+      sendLabel: 'Envoyer ' + f(counter) + ' €/kg à ' + o.who,
+      send: () => finish('En attente de réponse · ' + f(counter) + ' €/kg proposé à ' + o.who)
+    };
+    const hProducts = DATA.map((x) => {
+      const ser30 = hist(x).slice(-30);
+      const sp = plot(ser30, [], 2, 94, 4, 32);
+      const ch = cents(ser30[29], ser30[0]);
+      const t = ch > 0 ? { t: '▲ ' + f(ch) + ' € en 30 jours', c: '#9B1C1C', b: '#FDE7E7' } : ch < 0 ? { t: '▼ ' + f(-ch) + ' € en 30 jours', c: '#1B5E3A', b: '#E3F3EA' } : { t: '= stable sur 30 jours', c: '#3F4943', b: '#EAEDE9' };
+      return { name: x.name, sub: "d'habitude " + f(x.hab) + ' €/kg', spark: sp.path, trendTxt: t.t, trendFg: t.c, trendBg: t.b, open: () => this.setState({ pid: x.id, sheet: false, undo: null }) };
+    });
+    const suppliers = SUPP.map((v) => ({
+      who: v.who,
+      nTxt: v.n + ' achats',
+      avgTxt: v.d > 0 ? '▲ ' + f(v.d) + ' € au-dessus de tes prix habituels' : v.d < 0 ? '▼ ' + f(-v.d) + ' € en dessous de tes prix habituels' : '= à tes prix habituels',
+      fg: v.d > 0 ? '#9B1C1C' : v.d < 0 ? '#1B5E3A' : '#3F4943',
+      bg: v.d > 0 ? '#FDE7E7' : v.d < 0 ? '#E3F3EA' : '#EAEDE9',
+      incTxt: v.inc > 1 ? v.inc + ' livraisons incomplètes' : v.inc === 1 ? '1 livraison incomplète' : 'Aucune livraison incomplète'
+    }));
+    const q = norm(s.q.trim());
+    const has = (t) => norm(t).includes(q);
+    const sProd = q ? hProducts.filter((x) => has(x.name)) : [];
+    const sSupp = q ? suppliers.filter((v) => has(v.who)) : [];
+    const sBuys = (q ? BUYS.filter((x) => has(x.name) || has(x.who)) : BUYS.slice(0, 5)).map((x) => ({ title: x.name + ' · ' + x.who, sub: x.date + ' · ' + x.qty, price: f(x.price) }));
+    const tabDefs = [['achats', decide.length ? 'Achats (' + decide.length + ')' : 'Achats'], ['histo', 'Historique'], ['search', 'Recherche']];
+    return {
+      showTabs: !s.pid,
+      tabs: tabDefs.map((t) => ({ label: t[1], icon: ICONS[t[0]], on: s.tab === t[0], fg: s.tab === t[0] ? '#14201A' : '#4A544E', w: s.tab === t[0] ? 700 : 500, bar: s.tab === t[0] ? '#14201A' : 'transparent', pick: () => this.setState({ tab: t[0], undo: null }) })),
+      isHisto: !s.pid && s.tab === 'histo',
+      isSearch: !s.pid && s.tab === 'search',
+      hmodes: [['prod', 'Par produit'], ['supp', 'Par fournisseur']].map((m) => ({ label: m[1], on: s.hmode === m[0], bg: s.hmode === m[0] ? '#FFFFFF' : 'transparent', pick: () => this.setState({ hmode: m[0] }) })),
+      hProd: s.hmode === 'prod', hSupp: s.hmode === 'supp', hProducts, suppliers,
+      q: s.q,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      suggestions: ['Tomate', 'Lebrun', 'Clémentine', 'Costa'].map((g) => ({ label: g, pick: () => this.setState({ q: g }) })),
+      sProd, sSupp, sBuys,
+      sHasProd: sProd.length > 0, sHasSupp: sSupp.length > 0, sHasBuys: sBuys.length > 0,
+      buysLabel: q ? 'ACHATS PASSÉS' : 'DERNIERS ACHATS',
+      sNone: !!q && !sProd.length && !sSupp.length && !sBuys.length,
+      sNoneTxt: 'Rien trouvé pour « ' + s.q.trim() + ' »',
+      isList: !s.pid && s.tab === 'achats',
+      isDetail: !!s.pid,
+      summary: sum.length ? sum.join(', ') : 'Tout est traité pour ce matin',
+      hasDecide: decide.length > 0, decide, decideLabel: 'À DÉCIDER (' + decide.length + ')',
+      hasUsual: n > 0, usual, usualLabel: "COMME D'HABITUDE (" + n + ')',
+      hasDone: doneList.length > 0, doneList, doneLabel: 'FAIT (' + doneList.length + ')',
+      showUndo: !!s.undo,
+      bulk,
+      bulkLabel: n > 1 ? 'Acheter les ' + n + ' au prix habituel' : 'Acheter au prix habituel',
+      bulkNote: n > 1 ? n + ' messages partiront sur WhatsApp' : '1 message partira sur WhatsApp',
+      undoTxt: s.undo ? '✓ ' + s.undo.n + ' achats envoyés' : '',
+      undo: () => this.setState({ status: s.undo ? s.undo.prev : s.status, undo: null }),
+      d
+    };
+  }
+}
+const app = new Component();
+const tpl = document.getElementById('tpl').content;
+const root = document.getElementById('app');
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+function get(scope, path) {
+  if (path === 'true') return true;
+  if (path === 'false') return false;
+  let v = scope;
+  for (const k of path.split('.')) { if (v == null) return undefined; v = v[k]; }
+  return v;
+}
+const fill = (t, scope) => t.replace(HOLE, (m, p) => { const v = get(scope, p); return v == null ? '' : v; });
+function build(node, scope, out) {
+  if (node.nodeType === 3) { out.appendChild(document.createTextNode(fill(node.nodeValue, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-if') {
+    const m = WHOLE.exec(node.getAttribute('value') || '');
+    if (m && get(scope, m[1])) node.childNodes.forEach((c) => build(c, scope, out));
+    return;
+  }
+  if (tag === 'sc-for') {
+    const m = WHOLE.exec(node.getAttribute('list') || '');
+    const list = (m && get(scope, m[1])) || [];
+    const as = node.getAttribute('as');
+    list.forEach((it, i) => { const s2 = Object.create(scope); s2[as] = it; s2.$index = i; node.childNodes.forEach((c) => build(c, s2, out)); });
+    return;
+  }
+  const el = document.createElementNS(node.namespaceURI, node.localName);
+  for (const a of node.attributes) {
+    const n = a.name, raw = a.value;
+    if (n.startsWith('hint-')) continue;
+    const m = WHOLE.exec(raw);
+    if (!m) { el.setAttribute(n, fill(raw, scope)); continue; }
+    const v = get(scope, m[1]);
+    if (n.startsWith('on')) { if (typeof v === 'function') { el.__h = el.__h || {}; el.__h[n === 'onchange' ? 'input' : n.slice(2)] = v; } continue; }
+    if (n === 'value') { el.value = v == null ? '' : v; continue; }
+    if (v == null || (v === false && !n.startsWith('aria-'))) continue;
+    el.setAttribute(n, String(v));
+  }
+  node.childNodes.forEach((c) => build(c, scope, el));
+  out.appendChild(el);
+}
+function morph(o, n) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+  if (o.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  for (const a of Array.from(o.attributes)) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+  for (const a of Array.from(n.attributes)) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  o.__h = n.__h;
+  if (o.localName === 'input' && o.value !== n.value) o.value = n.value;
+  morphKids(o, n);
+}
+function morphKids(o, n) {
+  const oc = Array.from(o.childNodes), nc = Array.from(n.childNodes);
+  for (let i = 0; i < Math.max(oc.length, nc.length); i++) {
+    if (!oc[i]) o.appendChild(nc[i]); else if (!nc[i]) oc[i].remove(); else morph(oc[i], nc[i]);
+  }
+}
+let lastKey = null;
+function render() {
+  const box = document.createElement('div');
+  tpl.childNodes.forEach((c) => build(c, app.renderVals(), box));
+  Array.from(box.childNodes).forEach((c) => { if (c.nodeType === 3 && !c.nodeValue.trim()) c.remove(); });
+  morphKids(root, box);
+  const key = (app.state.pid || '') + '|' + app.state.tab;
+  if (key !== lastKey) root.querySelectorAll('[style*="overflow-y: auto"]').forEach((e) => { e.scrollTop = 0; });
+  lastKey = key;
+}
+for (const ev of ['click', 'input']) root.addEventListener(ev, (e) => {
+  for (let t = e.target; t && t !== root; t = t.parentNode) if (t.__h && t.__h[ev]) { t.__h[ev](e); return; }
+});
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
